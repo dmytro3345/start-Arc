@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arc Testnet — Activity Leaderboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --bg:#07080c;
+  --panel:#10131a;
+  --panel-2:#171b24;
+  --line:#242938;
+  --line-soft:#1b1f29;
+  --text:#edeff3;
+  --muted:#838ba0;
+  --muted-2:#5b6274;
+  --teal:#2fe6c4;
+  --teal-dim:#173a34;
+  --violet:#8c6fff;
+  --violet-dim:#241d47;
+  --gold:#f2b84b;
+  --silver:#c9d0dc;
+  --bronze:#d98f5a;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--teal-dim); color:var(--teal);}
+.wrap{max-width:1080px;margin:0 auto;padding:56px 24px 80px;}
+
+.eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--teal);
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.eyebrow::before{
+  content:'';
+  width:7px;height:7px;border-radius:50%;
+  background:var(--teal);
+  box-shadow:0 0 0 3px var(--teal-dim);
+}
+
+h1{
+  font-family:'Space Grotesk',sans-serif;
+  font-weight:700;
+  font-size:44px;
+  line-height:1.08;
+  margin:16px 0 10px;
+  letter-spacing:-0.01em;
+}
+.sub{
+  color:var(--muted);
+  font-size:15px;
+  max-width:560px;
+  line-height:1.6;
+  margin:0 0 32px;
+}
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:1px;
+  background:var(--line);
+  border:1px solid var(--line);
+  border-radius:14px;
+  overflow:hidden;
+  margin-bottom:56px;
+}
+.stat{
+  background:var(--panel);
+  padding:18px 20px;
+}
+.stat .n{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:24px;
+  font-weight:600;
+}
+.stat .l{
+  font-size:12px;
+  color:var(--muted);
+  margin-top:4px;
+}
+.stat.accent .n{color:var(--teal);}
+
+.podium{
+  display:grid;
+  grid-template-columns:1fr 1.15fr 1fr;
+  gap:16px;
+  align-items:end;
+  margin-bottom:56px;
+}
+.podium-card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:24px 18px 20px;
+  text-align:center;
+  position:relative;
+}
+.podium-card.first{
+  border-color:rgba(47,230,196,.35);
+  background:linear-gradient(180deg, rgba(47,230,196,.06), var(--panel) 60%);
+  padding-top:30px;
+}
+.arc-wrap{position:relative; width:112px; height:112px; margin:0 auto 14px;}
+.podium-card.first .arc-wrap{width:132px;height:132px;}
+.arc-wrap svg{transform:rotate(-90deg);}
+.arc-track{fill:none;stroke:var(--line-soft);stroke-width:8;}
+.arc-fill{fill:none;stroke-linecap:round;stroke-width:8; transition:stroke-dashoffset 1s ease;}
+.arc-center{
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+.arc-rank{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:22px;}
+.arc-medal{font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.08em; color:var(--muted); margin-top:2px;}
+.p-name{font-weight:600; font-size:15px; margin:6px 0 2px;}
+.p-addr{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted-2);}
+.p-pts{font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:600; margin-top:10px;}
+.p-pts span{font-size:12px; color:var(--muted); font-weight:400; font-family:'Inter',sans-serif;}
+
+.toolbar{
+  display:flex;
+  gap:12px;
+  margin-bottom:20px;
+  flex-wrap:wrap;
+}
+.search{
+  flex:1;
+  min-width:220px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:11px 14px;
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  font-size:14px;
+  outline:none;
+}
+.search:focus{border-color:var(--teal);}
+.search::placeholder{color:var(--muted-2);}
+.btn{
+  background:var(--teal);
+  color:#04231d;
+  border:none;
+  border-radius:10px;
+  padding:11px 18px;
+  font-family:'Inter',sans-serif;
+  font-weight:600;
+  font-size:14px;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.btn:hover{filter:brightness(1.08);}
+.btn.ghost{
+  background:transparent;
+  border:1px solid var(--line);
+  color:var(--text);
+}
+.btn.ghost:hover{border-color:var(--muted-2);}
+
+.panel{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:16px;
+  overflow:hidden;
+}
+
+.form-row{
+  display:none;
+  grid-template-columns:1.4fr 1fr 1fr 1fr auto;
+  gap:10px;
+  padding:16px;
+  background:var(--panel-2);
+  border-bottom:1px solid var(--line);
+}
+.form-row.open{display:grid;}
+.form-row input{
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:9px 11px;
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  font-size:13px;
+  outline:none;
+  width:100%;
+}
+.form-row input:focus{border-color:var(--violet);}
+
+table{width:100%; border-collapse:collapse;}
+thead th{
+  text-align:left;
+  font-size:11px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--muted-2);
+  font-weight:500;
+  padding:14px 16px;
+  border-bottom:1px solid var(--line);
+}
+tbody td{
+  padding:14px 16px;
+  border-bottom:1px solid var(--line-soft);
+  font-size:14px;
+  vertical-align:middle;
+}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:rgba(255,255,255,.015);}
+.rank-cell{font-family:'Space Grotesk',sans-serif; font-weight:600; width:48px; color:var(--muted);}
+.rank-cell.top{color:var(--text);}
+.who{display:flex; align-items:center; gap:10px;}
+.avatar{
+  width:30px;height:30px;border-radius:50%;
+  background:var(--violet-dim);
+  color:var(--violet);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:600;font-family:'Space Grotesk',sans-serif;
+  flex-shrink:0;
+}
+.name{font-weight:500;}
+.addr{font-family:'JetBrains Mono',monospace; color:var(--muted); font-size:13px;}
+.pts{font-family:'JetBrains Mono',monospace; font-weight:600;}
+.tier{
+  display:inline-block;
+  font-size:11px;
+  padding:3px 9px;
+  border-radius:100px;
+  font-family:'JetBrains Mono',monospace;
+  letter-spacing:.03em;
+}
+.tier.diamond{background:var(--violet-dim); color:var(--violet);}
+.tier.gold{background:#2c2211; color:var(--gold);}
+.tier.silver{background:#1c1f26; color:var(--silver);}
+.tier.bronze{background:#2a1c13; color:var(--bronze);}
+.mini-arc{width:34px; height:34px; flex-shrink:0;}
+.mini-arc svg{transform:rotate(-90deg);}
+
+.empty{padding:60px 20px; text-align:center; color:var(--muted);}
+
+.foot{
+  margin-top:22px;
+  font-size:12px;
+  color:var(--muted-2);
+  line-height:1.6;
+}
+
+@media (max-width:720px){
+  h1{font-size:32px;}
+  .stats{grid-template-columns:repeat(2,1fr);}
+  .podium{grid-template-columns:1fr; gap:12px;}
+  .podium-card.first{order:-1;}
+  .form-row{grid-template-columns:1fr;}
+  thead{display:none;}
+  table, tbody, tr, td{display:block; width:100%;}
+  tbody tr{border-bottom:1px solid var(--line); padding:12px 0;}
+  tbody td{border-bottom:none; padding:4px 16px;}
+  .rank-cell{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">ARC · TESTNET SEASON 1</div>
+  <h1>Activity leaderboard</h1>
+  <p class="sub">Ranking of Arc testnet participants by activity score: transactions, quests, and stress-test participation. Data is updated by the community.</p>
+
+  <div class="stats">
+    <div class="stat"><div class="n" id="statCount">—</div><div class="l">participants</div></div>
+    <div class="stat accent"><div class="n" id="statPoints">—</div><div class="l">points earned</div></div>
+    <div class="stat"><div class="n" id="statAvg">—</div><div class="l">average score</div></div>
+    <div class="stat"><div class="n" id="statTop">—</div><div class="l">season leader</div></div>
+  </div>
+
+  <div class="podium" id="podium"></div>
+
+  <div class="toolbar">
+    <input class="search" id="searchInput" placeholder="Search by nickname or address…">
+    <button class="btn ghost" id="toggleForm">+ Add result</button>
+  </div>
+
+  <div class="panel">
+    <div class="form-row" id="formRow">
+      <input id="fName" placeholder="Nickname">
+      <input id="fAddr" placeholder="Address (0x… or ending)">
+      <input id="fPoints" placeholder="Points" type="number" min="0">
+      <input id="fTasks" placeholder="Tasks completed" type="number" min="0">
+      <button class="btn" id="submitEntry">Save</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Participant</th>
+          <th>Address</th>
+          <th>Points</th>
+          <th>Tasks</th>
+          <th>Tier</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div class="empty" id="emptyState" style="display:none;">No participants yet. Add the first result.</div>
+  </div>
+
+  <p class="foot">This board is shared: everyone who opens this page sees and can add to the same list of results. This is a demo activity tracker, not an official Arc dashboard — real testnet data would need to be connected separately via the project's API.</p>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'arc-testnet:entries:en';
+let entries = [];
+
+function tierOf(points){
+  if(points >= 5000) return {label:'diamond', cls:'diamond'};
+  if(points >= 3000) return {label:'gold', cls:'gold'};
+  if(points >= 1500) return {label:'silver', cls:'silver'};
+  return {label:'bronze', cls:'bronze'};
+}
+
+function initials(name){
+  return name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+}
+
+function maskAddr(addr){
+  if(!addr) return '—';
+  if(addr.length <= 10) return addr;
+  return addr.slice(0,6) + '…' + addr.slice(-4);
+}
+
+function arcPath(cx, cy, r, pct){
+  const circumference = 2 * Math.PI * r;
+  const offset = circumference * (1 - Math.min(pct,1));
+  return {circumference, offset};
+}
+
+function seed(){
+  return [
+    {name:'nova.arc', addr:'0x8f3a1c9e4b2d7f61a5c0e93b4d1f2a6c8e7b0d3f', points:6420, tasks:38},
+    {name:'quietloop', addr:'0x2b7e9d4f1a8c3b6e0d5f2a9c7b4e1d8f3a6c0e9b', points:5980, tasks:35},
+    {name:'ser_relayer', addr:'0xa1c4f7b2e9d6c3a0f8b5e2d9c6a3f0b7e4d1c8a5', points:5210, tasks:31},
+    {name:'0xdrift', addr:'0x9d2f5c8a1b4e7d0c3a6f9b2e5d8c1a4f7b0e3d6c', points:4130, tasks:27},
+    {name:'liquid_shard', addr:'0x4e7b0d3f6a9c2e5b8d1f4a7c0e3b6d9f2a5c8e1b', points:3860, tasks:24},
+    {name:'testnet_dad', addr:'0x1a6c9f2e5b8d0c3a6f9b2e5d8c1a4f7b0e3d6c9a', points:3010, tasks:19},
+    {name:'orbit.eth', addr:'0x7c0e3b6d9f2a5c8e1b4d7f0a3c6e9b2d5f8a1c4e', points:2440, tasks:16},
+    {name:'faucet_farmer', addr:'0x3f6a9c2e5b8d1f4a7c0e3b6d9f2a5c8e1b4d7f0a', points:1670, tasks:12},
+    {name:'silent_node', addr:'0x0c3a6f9b2e5d8c1a4f7b0e3d6c9a2f5b8e1d4c7a', points:980, tasks:8},
+    {name:'gm_gmi', addr:'0x6d9f2a5c8e1b4d7f0a3c6e9b2d5f8a1c4e7b0d3f', points:410, tasks:4},
+  ].map(e => ({...e, key: e.addr}));
+}
+
+async function loadEntries(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, true);
+    entries = res && res.value ? JSON.parse(res.value) : null;
+  }catch(e){
+    entries = null;
+  }
+  if(!entries || entries.length === 0){
+    entries = seed();
+    try{ await window.storage.set(STORAGE_KEY, JSON.stringify(entries), true); }catch(e){}
+  }
+  render();
+}
+
+async function saveEntries(){
+  try{ await window.storage.set(STORAGE_KEY, JSON.stringify(entries), true); }catch(e){}
+}
+
+function render(filter){
+  const sorted = [...entries].sort((a,b)=>b.points - a.points);
+  const filtered = filter
+    ? sorted.filter(e => e.name.toLowerCase().includes(filter) || e.addr.toLowerCase().includes(filter))
+    : sorted;
+
+  const total = entries.length;
+  const totalPoints = entries.reduce((s,e)=>s+e.points,0);
+  const avg = total ? Math.round(totalPoints/total) : 0;
+
+  document.getElementById('statCount').textContent = total;
+  document.getElementById('statPoints').textContent = totalPoints.toLocaleString('en-US');
+  document.getElementById('statAvg').textContent = avg.toLocaleString('en-US');
+  document.getElementById('statTop').textContent = sorted[0] ? sorted[0].name : '—';
+
+  renderPodium(sorted.slice(0,3), sorted[0] ? sorted[0].points : 1);
+  renderTable(filtered, sorted);
+}
+
+function renderPodium(top3, maxPoints){
+  const order = [top3[1], top3[0], top3[2]];
+  const classes = ['', 'first', ''];
+  const colors = [
+    {track:'#1b1f29', fill:'var(--silver)'},
+    {track:'#173a34', fill:'var(--teal)'},
+    {track:'#2a1c13', fill:'var(--bronze)'},
+  ];
+  const medals = ['2nd place','1st place','3rd place'];
+
+  const podium = document.getElementById('podium');
+  podium.innerHTML = '';
+
+  order.forEach((p, i) => {
+    if(!p){ return; }
+    const size = classes[i] === 'first' ? 132 : 112;
+    const r = size/2 - 10;
+    const cx = size/2, cy = size/2;
+    const circumference = 2 * Math.PI * r;
+    const pct = Math.max(p.points / maxPoints, 0.06);
+    const offset = circumference * (1 - pct);
+
+    const card = document.createElement('div');
+    card.className = 'podium-card ' + classes[i];
+    card.innerHTML = `
+      <div class="arc-wrap" style="width:${size}px;height:${size}px;">
+        <svg width="${size}" height="${size}">
+          <circle class="arc-track" cx="${cx}" cy="${cy}" r="${r}" style="stroke:${colors[i].track}"/>
+          <circle class="arc-fill" cx="${cx}" cy="${cy}" r="${r}"
+            style="stroke:${colors[i].fill}; stroke-dasharray:${circumference}; stroke-dashoffset:${offset};"/>
+        </svg>
+        <div class="arc-center">
+          <div class="arc-rank">${i===1?'1':i===0?'2':'3'}</div>
+          <div class="arc-medal">${medals[i]}</div>
+        </div>
+      </div>
+      <div class="p-name">${escapeHtml(p.name)}</div>
+      <div class="p-addr">${maskAddr(p.addr)}</div>
+      <div class="p-pts">${p.points.toLocaleString('en-US')} <span>pts</span></div>
+    `;
+    podium.appendChild(card);
+  });
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function renderTable(list, fullSorted){
+  const body = document.getElementById('tableBody');
+  const empty = document.getElementById('emptyState');
+  body.innerHTML = '';
+
+  if(list.length === 0){
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  list.forEach(e => {
+    const rank = fullSorted.indexOf(e) + 1;
+    const t = tierOf(e.points);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="rank-cell ${rank<=3?'top':''}">${rank}</td>
+      <td>
+        <div class="who">
+          <div class="avatar">${initials(e.name)}</div>
+          <div class="name">${escapeHtml(e.name)}</div>
+        </div>
+      </td>
+      <td class="addr">${maskAddr(e.addr)}</td>
+      <td class="pts">${e.points.toLocaleString('en-US')}</td>
+      <td>${e.tasks}</td>
+      <td><span class="tier ${t.cls}">${t.label}</span></td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+document.getElementById('searchInput').addEventListener('input', (ev)=>{
+  render(ev.target.value.trim().toLowerCase());
+});
+
+document.getElementById('toggleForm').addEventListener('click', ()=>{
+  document.getElementById('formRow').classList.toggle('open');
+});
+
+document.getElementById('submitEntry').addEventListener('click', async ()=>{
+  const name = document.getElementById('fName').value.trim();
+  const addr = document.getElementById('fAddr').value.trim();
+  const points = parseInt(document.getElementById('fPoints').value, 10);
+  const tasks = parseInt(document.getElementById('fTasks').value, 10) || 0;
+
+  if(!name || !addr || isNaN(points)){
+    alert('Please fill in nickname, address, and points.');
+    return;
+  }
+
+  const key = addr;
+  const existingIdx = entries.findIndex(e => e.key === key);
+  const record = {name, addr, points, tasks, key};
+
+  if(existingIdx >= 0){
+    entries[existingIdx] = record;
+  }else{
+    entries.push(record);
+  }
+
+  await saveEntries();
+  document.getElementById('fName').value = '';
+  document.getElementById('fAddr').value = '';
+  document.getElementById('fPoints').value = '';
+  document.getElementById('fTasks').value = '';
+  document.getElementById('formRow').classList.remove('open');
+  render();
+});
+
+loadEntries();
+</script>
+</body>
+</html>
